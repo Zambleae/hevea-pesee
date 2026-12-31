@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pesée">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <title>Pesée, carnet d'hévéa</title>
 <meta name="claude:search" content="Carnet de pesée pour un acheteur d'hévéa. On enregistre les achats aux planteurs sur un mandat, la prime tricycle par kilo, les retraits, et on télécharge des relevés PDF. Interface mobile sobre façon iPhone, en français, montants en FCFA.">
 <meta name="theme-color" content="#F7F6F1" media="(prefers-color-scheme: light)">
@@ -639,6 +642,18 @@ const actionsEnLigne={
   }
 };
 
+// ---------- Installation sur l'écran d'accueil ----------
+let invite=null,installee=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;installee=false;rendre()});
+addEventListener('appinstalled',()=>{invite=null;installee=true;rendre()});
+const boutonInstaller=()=>installee||window.claude?'':'<div class="actions" style="margin:0 0 12px"><button class="btn" data-faire="installer">Installer comme application</button></div>';
+async function installer(){
+  if(invite){const i=invite;invite=null;await i.prompt();return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const etapes=ios?['Ouvrez cette page dans Safari.','Touchez le bouton Partager.','Choisissez « Sur l\'écran d\'accueil ».']
+    :['Ouvrez cette page dans Chrome.','Touchez le menu ⋮ en haut à droite.','Choisissez « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'];
+  ouvrir('Installer','<ol style="padding:14px 18px 14px 36px">'+etapes.map(t=>'<li style="padding:4px 0">'+t+'</li>').join('')+'</ol>','');
+}
 const soldeMandat=()=>somme(D.mandats,m=>m.montant)-somme(D.achats,a=>Math.round(a.kg*a.prix));
 const soldePrime=()=>somme(D.charges,c=>Math.round(c.kg*c.taux))-somme(D.retraits,r=>r.montant);
 let onglet='achats',horsLigne=false,periode='retrait',dl=null,msg='';
@@ -694,7 +709,7 @@ function rendre(){
   if(S.choix&&onglet!=='reglages')h+='<p class="note">Sauvegarde en ligne en pause. Ouvrez Réglages pour choisir la version à garder.</p>';
   if(!memoireOk)h+='<p class="note">Ce navigateur ne conserve pas les saisies. Elles seront perdues à la fermeture.</p>';
   if(msg)h+=`<p class="note" role="status">${esc(msg)}</p>`;
-  $('#vue').innerHTML=h;
+  $('#vue').innerHTML=(onglet==='tricycle'?'':boutonInstaller())+h;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.onglet===onglet?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#planteurs').innerHTML=[...new Set([...D.achats,...D.charges].map(x=>x.nom))].map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -827,6 +842,7 @@ document.addEventListener('click',e=>{
   else if(d.pdfmois){const[t,m]=d.pdfmois.split(':');actions[{achats:'pdfAchats',charges:'pdfTri',mandats:'pdfMandats',retraits:'pdfRetraits'}[t]](m)}
   else if(d.onglet){cherche='';onglet=d.onglet;msg='';rendre();scrollTo(0,0)}
   else if(d.periode){periode=d.periode;rendre()}
+  else if(d.faire==='installer')installer();
   else if(d.faire)(actions[d.faire]||actionsEnLigne[d.faire])();
   else if('fermer' in d)$('#feuille').close();
   else if(d.voir){
