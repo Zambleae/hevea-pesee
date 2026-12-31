@@ -1,6 +1,6 @@
 // Garde l'application sur le téléphone pour l'ouvrir sans internet.
-const CACHE='pesee-1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html'])));self.skipWaiting()});
+const CACHE='pesee-2';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 // Affiche la copie locale, puis la met à jour si internet est là.
 self.addEventListener('fetch',e=>{
